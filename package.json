@@ -2,7 +2,7 @@
   "name": "pjpcode",
   "version": "0.1.0",
   "private": true,
-  "description": "PJP code static site (prototype Eleventy build)",
+  "description": "PJP code static site (Eleventy 3)",
   "scripts": {
     "build": "eleventy",
     "serve": "eleventy --serve",

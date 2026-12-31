@@ -9,28 +9,67 @@
 <body class="recipe">
   <header class="site-header">
     <a href="/pjpcode/voici.html" class="back">← sommaire</a>
+    <nav class="site-nav" aria-label="Navigation principale">
+      <a href="/pjpcode/recettes_alpha.html">A–Z</a>
+      <a href="/pjpcode/recherche.html">Recherche</a>
+      <a href="/pjpcode/photos.html">Photos</a>
+      <a href="/pjpcode/files/list.html">Outils</a>
+      <button type="button" class="print-btn" onclick="window.print()">Imprimer</button>
+    </nav>
     <span class="brand">PJP code</span>
   </header>
 
-  <article>
-    <p class="recipe-number">Recette n°{{ number }}</p>
-    <h1>{{ title }}</h1>
-    {%- if subtitle %}
-    <p class="subtitle">{{ subtitle }}</p>
-    {%- endif %}
+  <main>
+    <article>
+      <p class="recipe-number">Recette n°{{ number }}</p>
+      <h1>{{ title }}</h1>
+      {%- if subtitle %}
+      <p class="subtitle">{{ subtitle }}</p>
+      {%- endif %}
 
-    <div class="recipe-body">
-      {{ content | safe }}
-    </div>
+      <div class="recipe-body">
+        {{ content | safe }}
+      </div>
 
-    {%- if pdf %}
-    <p class="downloads">
-      Aussi disponible en
-      <a href="recipe.pdf">PDF</a>{% if docx %} et
-      <a href="recipe.docx">Word</a>{% endif %}.
-    </p>
-    {%- endif %}
-  </article>
+      {%- if pdf or docx %}
+      <p class="downloads">
+        Aussi disponible en
+        {%- if pdf %} <a href="recipe.pdf">PDF</a>{% endif %}
+        {%- if pdf and docx %} et{% endif %}
+        {%- if docx %} <a href="recipe.docx">Word</a>{% endif %}.
+      </p>
+      {%- endif %}
+
+      {%- set prevRecipe = null %}
+      {%- set nextRecipe = null %}
+      {%- for r in recipes %}
+        {%- if r.number == number %}
+          {%- if loop.index0 > 0 %}
+            {%- set prevRecipe = recipes[loop.index0 - 1] %}
+          {%- endif %}
+          {%- if not loop.last %}
+            {%- set nextRecipe = recipes[loop.index0 + 1] %}
+          {%- endif %}
+        {%- endif %}
+      {%- endfor %}
+
+      <nav class="recipe-nav" aria-label="Navigation entre recettes">
+        <div class="recipe-nav-prev">
+          {%- if prevRecipe %}
+          <a href="{{ prevRecipe.href }}">← {{ prevRecipe.number | pad(3) }} · {{ prevRecipe.title }}</a>
+          {%- endif %}
+        </div>
+        <div class="recipe-nav-home">
+          <a href="/pjpcode/voici.html">Sommaire</a>
+        </div>
+        <div class="recipe-nav-next">
+          {%- if nextRecipe %}
+          <a href="{{ nextRecipe.href }}">{{ nextRecipe.number | pad(3) }} · {{ nextRecipe.title }} →</a>
+          {%- endif %}
+        </div>
+      </nav>
+    </article>
+  </main>
 
   <footer class="site-footer">
     <p>PJP code — recette n°{{ number }}</p>

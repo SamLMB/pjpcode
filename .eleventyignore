@@ -2,10 +2,9 @@ node_modules
 _site
 README.md
 AGENTS.md
-tasks.md
+TASKS.md
 package.json
 package-lock.json
 .eleventy.js
 .github
-pjpcode/orphan
-pjpcode/RM_*
+pjpcode/lisez moi d'abord.htm

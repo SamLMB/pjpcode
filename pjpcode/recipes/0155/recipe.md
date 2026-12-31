@@ -2,6 +2,8 @@
 layout: recipe
 number: 155
 title: "Velouté de champignons"
+pdf: true
+docx: true
 ---
 
 ## Ingrédients

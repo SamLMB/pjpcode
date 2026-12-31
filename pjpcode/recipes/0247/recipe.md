@@ -2,6 +2,8 @@
 layout: recipe
 number: 247
 title: "Confitures trop liquides, le remède"
+pdf: true
+docx: true
 ---
 
 [![Confitures trop liquides — le remède](image-01.jpg)](image-01.jpg)
@@ -24,6 +26,8 @@ Toutefois, je reconnais que des confitures trop liquides, cela n'est pas agréab
 4. **Prise en gelée :** Verser le contenu de la petite casserole dans la confiture bouillante et laisser bouillir pendant 2 minutes à gros bouillons en touillant énergiquement à la cuillère en bois.
 5. **Mise en pots :** Mettre immédiatement en pots préalablement ébouillantés et fermer hermétiquement.
 6. **Résultat :** Après trois jours de repos, la confiture aura pris une tenue impeccable sans altérer son parfum !
+
+[![Confitures trop liquides — le remède (suite)](image-02.jpg)](image-02.jpg)
 
 > \* *Mea culpa, mea maxima culpa :* j'avais commis deux fautes impardonnables :  
 > 1. J'avais cueilli mes raisins entre deux grosses pluies et les avais cuits sans les égrener : ils étaient donc gorgés d'eau.  
