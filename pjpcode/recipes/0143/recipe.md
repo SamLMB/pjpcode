@@ -2,8 +2,8 @@
 layout: recipe
 number: 143
 title: "Glace à la vanille"
-pdf: recipe.pdf
-docx: recipe.docx
+pdf: true
+docx: true
 ---
 
 *Pour 6 personnes*

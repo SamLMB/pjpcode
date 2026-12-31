@@ -1,8 +1,7 @@
 ---
 layout: recipe
 number: 86
-title: "Soupe à l'ail et aux pommes de terre"
-subtitle: "Recette de mon ami Kurt de Dresde"
+title: "Soupe à l'ail et aux pommes de terre de mon ami Kurt de Dresde"
 ---
 
 Mon ami Kurt de Dresde, à qui on vient de fêter ses 96 ans le 21 septembre, m'a livré le secret d'une de ses soupes préférées, la soupe à l'ail et aux pommes de terre ; j'ai essayé de la faire en remplaçant certains ingrédients que je n'avais pas sous la main par d'autres. Cette soupe est excellente.

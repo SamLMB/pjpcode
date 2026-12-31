@@ -4,21 +4,34 @@ module.exports = function (eleventyConfig) {
     String(n).padStart(width, "0")
   );
 
-  // Pass through everything we don't want Eleventy to template-process.
-  // The existing Word-exported HTML is fragile — copy as-is.
+  // Pass through static assets we don't want Eleventy to template-process.
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.html");
-  eleventyConfig.addPassthroughCopy("pjpcode/**/*.htm");
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.pdf");
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.docx");
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.doc");
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.jpg");
-  eleventyConfig.addPassthroughCopy("pjpcode/**/*.jpeg");
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.png");
-  eleventyConfig.addPassthroughCopy("pjpcode/**/*.gif");
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.css");
   eleventyConfig.addPassthroughCopy("pjpcode/**/*.xls");
-  eleventyConfig.addPassthroughCopy("pjpcode/**/*.xml");
-  eleventyConfig.addPassthroughCopy("pjpcode/**/*.js");
+  eleventyConfig.addPassthroughCopy("pjpcode/js/**/*.js");
+
+  // Add lazy loading & async decoding to Markdown-rendered images.
+  eleventyConfig.amendLibrary("md", (mdLib) => {
+    const defaultImageRender =
+      mdLib.renderer.rules.image ||
+      ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+
+    mdLib.renderer.rules.image = (tokens, idx, options, env, self) => {
+      const token = tokens[idx];
+      if (token.attrIndex("loading") < 0) {
+        token.attrPush(["loading", "lazy"]);
+      }
+      if (token.attrIndex("decoding") < 0) {
+        token.attrPush(["decoding", "async"]);
+      }
+      return defaultImageRender(tokens, idx, options, env, self);
+    };
+  });
 
   // Repo-root files needed at the deployed root.
   eleventyConfig.addPassthroughCopy("index.html");

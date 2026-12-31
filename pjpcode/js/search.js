@@ -1,16 +1,8 @@
 (function () {
   "use strict";
 
-  const searchInput = document.getElementById("search-input");
-  const searchResults = document.getElementById("search-results");
-  const searchStatus = document.getElementById("search-status");
-  const sampleTags = document.querySelectorAll(".search-tag");
-
-  if (!searchInput || !searchResults) return;
-
-  function normalize(text) {
-    if (!text) return "";
-    return text
+  function normalizeChar(ch) {
+    return ch
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
@@ -18,9 +10,37 @@
       .replace(/æ/g, "ae");
   }
 
+  function normalize(text) {
+    if (!text) return "";
+    return normalizeChar(String(text));
+  }
+
+  function buildNormalizedMap(text) {
+    var norm = "";
+    var origStarts = [];
+    var origEnds = [];
+    var str = String(text || "");
+
+    for (var i = 0; i < str.length; ) {
+      var cp = str.codePointAt(i);
+      var ch = String.fromCodePoint(cp);
+      var next = i + ch.length;
+      var mapped = normalizeChar(ch);
+
+      for (var j = 0; j < mapped.length; j++) {
+        norm += mapped[j];
+        origStarts.push(i);
+        origEnds.push(next);
+      }
+      i = next;
+    }
+
+    return { norm: norm, origStarts: origStarts, origEnds: origEnds };
+  }
+
   function escapeHtml(str) {
     if (!str) return "";
-    return str
+    return String(str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -28,36 +48,140 @@
       .replace(/'/g, "&#039;");
   }
 
-  function highlightMatches(text, query) {
-    if (!text || !query) return escapeHtml(text);
-    const words = query
+  function findMatchRanges(text, query) {
+    if (!text || !query) return [];
+    var words = String(query)
       .trim()
       .split(/\s+/)
-      .map(function (w) {
-        return normalize(w);
-      })
+      .map(normalize)
       .filter(Boolean);
-    if (!words.length) return escapeHtml(text);
+    if (!words.length) return [];
 
-    // Escape regex characters
-    const pattern = new RegExp(
-      "(" +
-        words
-          .map(function (w) {
-            return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          })
-          .join("|") +
-        ")",
-      "gi"
-    );
+    // Deduplicate and match longer tokens first
+    var unique = [];
+    words.forEach(function (w) {
+      if (unique.indexOf(w) === -1) unique.push(w);
+    });
+    unique.sort(function (a, b) {
+      return b.length - a.length;
+    });
 
-    // Find matches in normalized text and map back
-    const escaped = escapeHtml(text);
-    return escaped.replace(pattern, "<mark>$1</mark>");
+    var mapped = buildNormalizedMap(text);
+    var ranges = [];
+
+    for (var w = 0; w < unique.length; w++) {
+      var word = unique[w];
+      var from = 0;
+      while (from < mapped.norm.length) {
+        var idx = mapped.norm.indexOf(word, from);
+        if (idx === -1) break;
+        var endIdx = idx + word.length - 1;
+        if (endIdx < mapped.origEnds.length) {
+          ranges.push([mapped.origStarts[idx], mapped.origEnds[endIdx]]);
+        }
+        from = idx + Math.max(1, word.length);
+      }
+    }
+
+    if (!ranges.length) return [];
+
+    // Sort and merge overlapping/adjacent ranges
+    ranges.sort(function (a, b) {
+      return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
+    });
+
+    var merged = [ranges[0].slice()];
+    for (var r = 1; r < ranges.length; r++) {
+      var prev = merged[merged.length - 1];
+      var cur = ranges[r];
+      if (cur[0] <= prev[1]) {
+        if (cur[1] > prev[1]) prev[1] = cur[1];
+      } else {
+        merged.push(cur.slice());
+      }
+    }
+    return merged;
   }
 
-  let miniSearch = null;
-  let allRecipes = [];
+  function highlightMatches(text, query) {
+    if (!text) return "";
+    var str = String(text);
+    var ranges = findMatchRanges(str, query);
+    if (!ranges.length) return escapeHtml(str);
+
+    var out = "";
+    var pos = 0;
+    for (var i = 0; i < ranges.length; i++) {
+      var start = ranges[i][0];
+      var end = ranges[i][1];
+      if (start > pos) out += escapeHtml(str.slice(pos, start));
+      out += "<mark>" + escapeHtml(str.slice(start, end)) + "</mark>";
+      pos = end;
+    }
+    if (pos < str.length) out += escapeHtml(str.slice(pos));
+    return out;
+  }
+
+  function buildSnippet(ingredients, query) {
+    if (!ingredients || !query || !String(query).trim()) return "";
+    var text = String(ingredients);
+    var maxLen = 180;
+    if (text.length <= maxLen) return text;
+
+    var ranges = findMatchRanges(text, query);
+    if (!ranges.length) {
+      return text.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
+    }
+
+    var matchStart = ranges[0][0];
+    var start = Math.max(0, matchStart - 60);
+    if (start > 0) {
+      var prevSpace = text.indexOf(" ", start);
+      if (prevSpace !== -1 && prevSpace < matchStart) start = prevSpace + 1;
+    }
+
+    var end = Math.min(text.length, start + maxLen);
+    if (end < text.length) {
+      var nextSpace = text.lastIndexOf(" ", end);
+      if (nextSpace > start + 80) end = nextSpace;
+    }
+
+    var prefix = start > 0 ? "…" : "";
+    var suffix = end < text.length ? "…" : "";
+    return prefix + text.slice(start, end).trim() + suffix;
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      normalize: normalize,
+      escapeHtml: escapeHtml,
+      highlightMatches: highlightMatches,
+      buildSnippet: buildSnippet,
+    };
+  }
+
+  if (typeof document === "undefined") return;
+
+  var searchInput = document.getElementById("search-input");
+  var searchResults = document.getElementById("search-results");
+  var searchStatus = document.getElementById("search-status");
+  var sampleTags = document.querySelectorAll(".search-tag");
+
+  if (!searchInput || !searchResults) return;
+
+  var miniSearch = null;
+  var allRecipes = [];
+
+  function syncUrlQuery(query) {
+    if (!window.history || !window.history.replaceState) return;
+    var url = new URL(window.location.href);
+    if (query) {
+      url.searchParams.set("q", query);
+    } else {
+      url.searchParams.delete("q");
+    }
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
 
   function renderList(items, query) {
     if (!items.length) {
@@ -66,16 +190,17 @@
       return;
     }
 
-    const html = items
+    var html = items
       .map(function (item) {
-        const ingredientsSnippet = item.ingredients
+        var snippetText = buildSnippet(item.ingredients, query);
+        var ingredientsSnippet = snippetText
           ? '<div class="search-snippet">' +
-            highlightMatches(item.ingredients, query) +
+            highlightMatches(snippetText, query) +
             "</div>"
           : "";
 
         return (
-          '<li>' +
+          "<li>" +
           '<span class="num">' +
           escapeHtml(item.padNum) +
           "</span>" +
@@ -83,7 +208,7 @@
           '<a href="' +
           escapeHtml(item.href) +
           '">' +
-          escapeHtml(item.title) +
+          highlightMatches(item.title, query) +
           "</a>" +
           ingredientsSnippet +
           "</div>" +
@@ -96,7 +221,10 @@
   }
 
   function performSearch() {
-    const query = searchInput.value.trim();
+    var query = searchInput.value.trim();
+    syncUrlQuery(query);
+
+    if (!miniSearch) return;
 
     if (!query) {
       searchStatus.textContent = allRecipes.length + " recettes disponibles au total.";
@@ -104,18 +232,16 @@
       return;
     }
 
-    if (!miniSearch) return;
-
-    // Search query with prefix and fuzzy options
-    const results = miniSearch.search(query, {
+    var results = miniSearch.search(query, {
       prefix: true,
       fuzzy: 0.2,
       boost: { title: 4, navTitle: 3, padNum: 5, idStr: 5, ingredients: 1 },
     });
 
-    const count = results.length;
+    var count = results.length;
     searchStatus.textContent =
-      count + (count > 1 ? " recettes trouvées" : count === 1 ? " recette trouvée" : " recette trouvée") +
+      count +
+      (count > 1 ? " recettes trouvées" : " recette trouvée") +
       ' pour "' +
       query +
       '".';
@@ -123,7 +249,6 @@
     renderList(results, query);
   }
 
-  // Load index
   fetch("/pjpcode/search-index.json")
     .then(function (res) {
       if (!res.ok) throw new Error("Erreur de chargement de l'index de recherche");
@@ -141,8 +266,7 @@
         },
       });
 
-      // Prepare documents with idStr for number searches
-      const docs = data.map(function (item) {
+      var docs = data.map(function (item) {
         return Object.assign({}, item, {
           idStr: String(item.id) + " " + item.padNum,
         });
@@ -150,15 +274,18 @@
 
       miniSearch.addAll(docs);
 
-      searchStatus.textContent = allRecipes.length + " recettes prêtes à être recherchées.";
-      renderList(allRecipes, "");
+      var urlParams = new URLSearchParams(window.location.search);
+      var initialQuery = urlParams.get("q");
+      var currentVal = searchInput.value.trim();
 
-      // Execute search if query prefilled in URL
-      const urlParams = new URLSearchParams(window.location.search);
-      const initialQuery = urlParams.get("q");
-      if (initialQuery) {
+      if (currentVal) {
+        performSearch();
+      } else if (initialQuery) {
         searchInput.value = initialQuery;
         performSearch();
+      } else {
+        searchStatus.textContent = allRecipes.length + " recettes disponibles au total.";
+        renderList(allRecipes, "");
       }
     })
     .catch(function (err) {
@@ -166,7 +293,6 @@
       console.error(err);
     });
 
-  // Event listeners
   searchInput.addEventListener("input", performSearch);
 
   searchInput.addEventListener("keydown", function (e) {
@@ -174,18 +300,17 @@
       searchInput.value = "";
       performSearch();
     } else if (e.key === "Enter") {
-      const firstLink = searchResults.querySelector("a");
+      if (!searchInput.value.trim()) return;
+      var firstLink = searchResults.querySelector("a");
       if (firstLink) {
         window.location.href = firstLink.href;
       }
     }
   });
 
-  // Sample tag buttons
   sampleTags.forEach(function (tag) {
-    tag.addEventListener("click", function (e) {
-      e.preventDefault();
-      const text = tag.getAttribute("data-term") || tag.textContent.trim();
+    tag.addEventListener("click", function () {
+      var text = tag.getAttribute("data-term") || tag.textContent.trim();
       searchInput.value = text;
       searchInput.focus();
       performSearch();

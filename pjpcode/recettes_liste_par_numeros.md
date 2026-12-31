@@ -4,7 +4,7 @@ title: Liste des recettes par numéro
 permalink: /pjpcode/recettes_liste_par_numeros.html
 ---
 
-Les 253 recettes du PJP code, par numéro d'inscription dans le cahier
+Les {{ recipes.length }} recettes du PJP code, par numéro d'inscription dans le cahier
 (même tri que le [sommaire](voici.html), présentation simplifiée).
 
 <ul class="recipe-list">

@@ -4,7 +4,7 @@ title: Liste alphabétique des recettes
 permalink: /pjpcode/recettes_alpha.html
 ---
 
-Les 253 recettes du PJP code, classées par ordre alphabétique.
+Les {{ recipes.length }} recettes du PJP code, classées par ordre alphabétique.
 Pour la liste classique par ordre d'inscription dans le cahier, voir le
 [sommaire](voici.html).
 

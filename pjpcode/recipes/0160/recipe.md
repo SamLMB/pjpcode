@@ -2,6 +2,8 @@
 layout: recipe
 number: 160
 title: "Œufs cocotte aux champignons"
+pdf: true
+docx: true
 ---
 
 *Pour 4 personnes (prévoir 4 grands ramequins individuels)*
